@@ -1,0 +1,286 @@
+// Textos fijos y plantillas de párrafos condicionales/dinámicos.
+// Ver specs/docx-generator.md y specs/business-rules.md.
+
+import type { DemandaFlags, DemandaInput } from "../types";
+
+// --- Formateo de variables --------------------------------------------------
+
+export function formatMonto(valor: number): string {
+  return `$${valor.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+export function formatPorcentaje(valor: number): string {
+  return `${valor.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+}
+
+export function formatFecha(fechaISO: string): string {
+  const [anio, mes, dia] = fechaISO.split("-");
+  return `${dia}/${mes}/${anio}`;
+}
+
+export function tratamiento(genero: DemandaInput["genero"]): string {
+  return genero === "femenino" ? "Sra." : "Sr.";
+}
+
+export function pronombreActor(genero: DemandaInput["genero"]): string {
+  return genero === "femenino" ? "la actora" : "el actor";
+}
+
+// --- Textos FIJOS: idénticos en todas las demandas --------------------------
+
+export const TEXTOS_FIJOS = {
+  exencion:
+    "En virtud de lo dispuesto por el art. 13, inc f), de la Ley N.º 23.898 esta causa se encuentra exenta de tributar tasa de justicia.",
+
+  costas:
+    "Por ello, y en atención a lo expuesto, corresponde hacer lugar a la presente demanda, con expresa imposición de costas a la demandada, atento el carácter alimentario del crédito reclamado y el principio objetivo de la derrota (art. 68, CPCCN).",
+
+  derechoGeneral:
+    'El presente reclamo encuentra fundamento en los arts. 14 bis, 17 y 18 de la Constitución Nacional, en la Ley N.º 24.241 y sus modificatorias, y en la doctrina sentada por la Corte Suprema de Justicia de la Nación in re "Badaro, Adolfo Valentín c/ ANSeS s/ reajustes varios" (Fallos 330:4866), en cuanto establece la obligación del Estado de garantizar una movilidad justa y razonable de las prestaciones previsionales, así como en la jurisprudencia posterior que reafirma el carácter sustitutivo del haber jubilatorio y su naturaleza alimentaria.',
+
+  casoFederal:
+    "Para el eventual e hipotético caso de que V.S. no hiciere lugar a lo aquí peticionado, se deja planteado el Caso Federal en los términos del art. 14 de la Ley N.º 48, por encontrarse comprometidas garantías de raigambre constitucional (arts. 14 bis, 17 y 18, C.N.), a fin de habilitar la vía del recurso extraordinario federal ante la Corte Suprema de Justicia de la Nación.",
+
+  petitorioBase: [
+    "Se lo tenga por presentado, por parte y por constituido el domicilio legal indicado.",
+    "Se corra traslado de la demanda a la Administración Nacional de la Seguridad Social (ANSES) por el término y bajo el apercibimiento de ley.",
+    "Se tenga presente la prueba ofrecida y se la produzca en su oportunidad.",
+    "Oportunamente, se haga lugar a la demanda en todas sus partes, con expresa imposición de costas a la demandada.",
+  ],
+
+  objetoIntro:
+    "Que en el carácter invocado, vengo por la presente a promover formal demanda de reajuste de haberes previsionales contra la Administración Nacional de la Seguridad Social (ANSES), con el objeto de obtener el recálculo del beneficio y el pago de las diferencias resultantes, con más sus intereses y costas.",
+
+  hechosIntroTitulo: "Que los hechos que motivan la presente acción son los siguientes:",
+
+  calculosIntroTitulo:
+    "A los fines de ilustrar a V.S. sobre la entidad económica del reclamo, se detallan a continuación los cálculos correspondientes:",
+} as const;
+
+// --- Textos DINÁMICOS: siempre presentes, con variables interpoladas -------
+
+export function textoEncabezamiento(input: DemandaInput): string {
+  return (
+    `${input.nombreCompleto}, DNI N.º ${input.dni}, CUIL N.º ${input.cuil}, ` +
+    `con domicilio real en ${input.domicilio}, nacido/a el ${formatFecha(input.fechaNacimiento)}, ` +
+    `por derecho propio y con el patrocinio letrado que se deja constituido, a V.S. respetuosamente digo:`
+  );
+}
+
+export function textoHechosIntro(input: DemandaInput): string {
+  return (
+    `Que ${pronombreActor(input.genero)} es titular del beneficio previsional otorgado mediante expediente ` +
+    `N.º ${input.numeroExpedienteJubilacion} (beneficio N.º ${input.numeroBeneficio}), habiendo adquirido el derecho ` +
+    `con fecha ${formatFecha(input.fechaAdquisicionDerecho)} y dado de alta con fecha ${formatFecha(input.fechaAlta)}. ` +
+    `Con fecha ${formatFecha(input.fechaReclamo)} se formuló el pertinente reclamo administrativo por ante el organismo demandado, ` +
+    `sin obtener respuesta favorable, quedando así expedita la vía judicial.`
+  );
+}
+
+// --- Textos CONDICIONALES: PBU (ver business-rules.md) ----------------------
+
+export function textoObjetoPBU(modeloPBU: DemandaFlags["modeloPBU"]): string {
+  switch (modeloPBU) {
+    case "isbic_badaro":
+      return (
+        "En lo que respecta a la Prestación Básica Universal (P.B.U.), se reclama su recálculo con arreglo a lo dispuesto " +
+        'por los arts. 24, 49 y 53 de la Ley N.º 24.241, y a la doctrina sentada por la C.S.J.N. in re "Badaro".'
+      );
+    case "solo_isbic":
+      return (
+        "En lo que respecta a la Prestación Básica Universal (P.B.U.), se reclama su recálculo con arreglo a lo dispuesto " +
+        "por los arts. 24 y 49 de la Ley N.º 24.241, aplicando el Índice de Salarios Básicos de la Industria y la Construcción (ISBIC)."
+      );
+    case "isbic_contra_caja":
+      return (
+        "En lo que respecta a la Prestación Básica Universal (P.B.U.), se reclama la diferencia existente entre el monto " +
+        "liquidado por la caja otorgante y el que resulta de aplicar el Índice de Salarios Básicos de la Industria y la Construcción (ISBIC)."
+      );
+    default:
+      return "";
+  }
+}
+
+export function textoHechosPBU(
+  modeloPBU: DemandaFlags["modeloPBU"],
+  pbuCaja: number,
+  pbuISBIC: number
+): string {
+  const base = `La P.B.U. liquidada por la caja otorgante ascendía a ${formatMonto(pbuCaja)}, mientras que, recalculada, resulta de ${formatMonto(pbuISBIC)}.`;
+  switch (modeloPBU) {
+    case "isbic_badaro":
+      return `${base} Dicho recálculo se sustenta en la aplicación conjunta del índice ISBIC y de la doctrina del fallo "Badaro" de la C.S.J.N.`;
+    case "solo_isbic":
+      return `${base} Dicho recálculo se sustenta exclusivamente en la aplicación del índice ISBIC.`;
+    case "isbic_contra_caja":
+      return `${base} Se trata de una comparación directa entre el monto liquidado por la caja y el que arroja la aplicación del índice ISBIC.`;
+    default:
+      return base;
+  }
+}
+
+export function textoCalculosPBU(
+  pbuCaja: number,
+  pbuISBIC: number,
+  diferenciaPBU: number,
+  porcentajeConfiscatoriedadPBU: number
+): string {
+  return (
+    `La P.B.U. era de ${formatMonto(pbuCaja)}, recalculada resulta ${formatMonto(pbuISBIC)}, ` +
+    `arrojando una diferencia de ${formatMonto(diferenciaPBU)} (${formatPorcentaje(porcentajeConfiscatoriedadPBU)} de confiscatoriedad).`
+  );
+}
+
+// --- Textos CONDICIONALES: PC / PAP -----------------------------------------
+
+export function textoHechosPCPAP(
+  pcInicial: number,
+  pcRecalculada: number,
+  papInicial: number,
+  papRecalculada: number
+): string {
+  return (
+    `Asimismo, la Prestación Compensatoria (P.C.) liquidada de ${formatMonto(pcInicial)} debe recalcularse en ${formatMonto(pcRecalculada)}, ` +
+    `y la Prestación Adicional por Permanencia (P.A.P.) liquidada de ${formatMonto(papInicial)} debe recalcularse en ${formatMonto(papRecalculada)}.`
+  );
+}
+
+export function textoCalculosPCPAP(
+  pcInicial: number,
+  pcRecalculada: number,
+  papInicial: number,
+  papRecalculada: number
+): string {
+  const diferenciaPC = pcRecalculada - pcInicial;
+  const diferenciaPAP = papRecalculada - papInicial;
+  return (
+    `La diferencia resultante en la P.C. asciende a ${formatMonto(diferenciaPC)}, y en la P.A.P. a ${formatMonto(diferenciaPAP)}.`
+  );
+}
+
+// --- Texto CONDICIONAL: excedente de 30 años --------------------------------
+
+export function textoExcedente(
+  totalAnosAportados: number,
+  excedenteAnos: number,
+  porcentajePlusExcedente: number
+): string {
+  return (
+    `La parte actora trabajó ${totalAnosAportados} años, con un excedente de ${excedenteAnos} años sobre el mínimo legal ` +
+    `de 30, lo que implica un adicional del ${formatPorcentaje(porcentajePlusExcedente)} sobre el haber.`
+  );
+}
+
+// --- Textos CONDICIONALES: movilidad -----------------------------------------
+
+export const textoObjetoMovilidadBadaro =
+  'Asimismo, se reclama la aplicación de un índice de movilidad justo y razonable, conforme la doctrina sentada por la C.S.J.N. in re "Badaro".';
+
+export function textoHechosMovilidadBadaro(): string {
+  return 'Con relación a la movilidad del haber, corresponde su recálculo conforme la doctrina sentada por la C.S.J.N. in re "Badaro", por resultar el índice aplicado por el organismo demandado insuficiente para preservar el valor del haber.';
+}
+
+export function textoHechosMovilidadSuspension2020(
+  haberFeb2020: number,
+  haberDic2020: number,
+  porcentajeIncrementoMovilidad2020: number
+): string {
+  return (
+    `Con motivo de la suspensión de la movilidad previsional dispuesta por el Poder Ejecutivo Nacional durante el año 2020, ` +
+    `el haber que ascendía a ${formatMonto(haberFeb2020)} en febrero de 2020 pasó a ${formatMonto(haberDic2020)} en diciembre de 2020, ` +
+    `lo que representa un incremento del ${formatPorcentaje(porcentajeIncrementoMovilidad2020)}, insuficiente frente al que hubiera correspondido de no mediar la suspensión.`
+  );
+}
+
+export function textoCalculosMovilidad2020(
+  haberLey27426: number,
+  haberDic2020: number,
+  diferenciaMovilidad2020: number,
+  porcentajeQuitaMovilidad: number
+): string {
+  return (
+    `El haber que hubiera correspondido percibir de aplicarse la fórmula de movilidad de la Ley N.º 27.426 ascendía a ${formatMonto(haberLey27426)}, ` +
+    `frente a los ${formatMonto(haberDic2020)} efectivamente liquidados, arrojando una diferencia de ${formatMonto(diferenciaMovilidad2020)} ` +
+    `(${formatPorcentaje(porcentajeQuitaMovilidad)} de quita).`
+  );
+}
+
+export function textoHechosMovilidadLey27609(): string {
+  return "Se reclama, asimismo, la comparación y eventual aplicación del régimen de movilidad de la Ley N.º 27.609, en cuanto resulte más beneficioso para la parte actora.";
+}
+
+export function textoCalculosMovilidadLey27609(haberLey27609: number, diferenciaMovilidadLey27609: number): string {
+  return (
+    `El haber que hubiera correspondido percibir bajo el régimen de la Ley N.º 27.609 asciende a ${formatMonto(haberLey27609)}, ` +
+    `resultando una diferencia de ${formatMonto(diferenciaMovilidadLey27609)} respecto del efectivamente percibido.`
+  );
+}
+
+export const textoHechosDecreto27424 =
+  "Se deja planteada, asimismo, la aplicación del Decreto N.º 274/24 como fundamento adicional o alternativo del reclamo de movilidad.";
+
+// --- Texto CONDICIONAL: Reparación Histórica --------------------------------
+
+export function textoReparacionHistorica(estado: DemandaFlags["aceptoReparacionHistorica"]): string {
+  if (estado === "si") {
+    return "Se deja constancia de que la parte actora adhirió al Programa Nacional de Reparación Histórica, circunscribiéndose el presente reclamo a las diferencias no cubiertas por dicho acuerdo.";
+  }
+  if (estado === "no") {
+    return "Se deja constancia de que la parte actora rechazó expresamente la propuesta formulada en el marco del Programa Nacional de Reparación Histórica.";
+  }
+  return "";
+}
+
+// --- Texto CONDICIONAL: servicios autónomos ----------------------------------
+
+export function textoHechosAutonomos(periodosAutonomos: string | undefined): string {
+  return (
+    `La parte actora prestó, además, servicios en carácter autónomo durante los siguientes períodos y categorías: ` +
+    `${periodosAutonomos ?? "(sin detalle)"}.`
+  );
+}
+
+export function textoCalculosAutonomos(promedioAnses: number, promedioRecalcAutonomo: number, diferenciaAutonomos: number): string {
+  return (
+    `El promedio de remuneraciones autónomas considerado por ANSES fue de ${formatMonto(promedioAnses)}, mientras que, recalculado, ` +
+    `asciende a ${formatMonto(promedioRecalcAutonomo)}, arrojando una diferencia de ${formatMonto(diferenciaAutonomos)}.`
+  );
+}
+
+// --- Texto CONDICIONAL: derecho específico (tope art. 9 ley 24.463) --------
+
+export const textoDerechoTopeArt9 =
+  "Se impugna por inconstitucional el tope previsto por el art. 9 de la Ley N.º 24.463, en cuanto su aplicación al caso concreto importa una confiscación del haber jubilatorio, en violación de los arts. 14 bis y 17 de la Constitución Nacional.";
+
+// --- Textos CONDICIONALES: petitorio -----------------------------------------
+
+export const textoPetitorioInconstitucionalidadTope =
+  "Se declare la inconstitucionalidad del art. 9 de la Ley N.º 24.463 en su aplicación al presente caso.";
+
+export const textoPetitorioExencionGanancias =
+  "Se declare la exención del impuesto a las ganancias respecto de las diferencias reclamadas en autos.";
+
+// --- Texto DINÁMICO: cálculo final -------------------------------------------
+
+export function textoCalculosFinal(
+  haberDeCajaTotal: number,
+  haberReajustado: number,
+  diferenciaHaberTotal: number,
+  porcentajeConfiscatoriedadTotal: number
+): string {
+  return (
+    `En síntesis, el haber liquidado por la caja otorgante asciende a ${formatMonto(haberDeCajaTotal)}, mientras que, ` +
+    `reajustado conforme lo aquí reclamado, resulta de ${formatMonto(haberReajustado)}, arrojando una diferencia de ` +
+    `${formatMonto(diferenciaHaberTotal)}, equivalente a un ${formatPorcentaje(porcentajeConfiscatoriedadTotal)} de confiscatoriedad.`
+  );
+}
+
+export function textoCalculosConfiscatoriedadFinal(
+  diferenciaFinalConfiscatoria: number,
+  porcentajeConfiscatoriedadFinal: number
+): string {
+  return (
+    `Comparado el haber reajustado con el efectivamente percibido en la actualidad, la diferencia asciende a ` +
+    `${formatMonto(diferenciaFinalConfiscatoria)}, lo que representa un ${formatPorcentaje(porcentajeConfiscatoriedadFinal)} de confiscatoriedad.`
+  );
+}
