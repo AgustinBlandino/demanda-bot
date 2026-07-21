@@ -6,9 +6,18 @@
 
 import type { Paragraph } from "docx";
 import type { DemandaOutput } from "../types";
-import { boldParagraph, bodyParagraph, letteredItemParagraph, listItemParagraph, subHeadingParagraph } from "./styles";
 import {
+  boldItalicParagraph,
+  bodyParagraph,
+  bodyParagraphSpans,
+  letteredItemParagraph,
+  numberedSubHeadingParagraph,
+  subHeadingParagraph,
+} from "./styles";
+import {
+  encabezamientoSpans,
   TEXTOS_FIJOS,
+  TEXTOS_GANANCIAS,
   textoCalculosAutonomos,
   textoCalculosConfiscatoriedadFinal,
   textoCalculosFinal,
@@ -16,9 +25,9 @@ import {
   textoCalculosMovilidadLey27609,
   textoCalculosPBU,
   textoCalculosPCPAP,
-  textoDerechoTopeArt9,
-  textoEncabezamiento,
   textoExcedente,
+  textoGananciasCierre,
+  textoHabilitacionInstancia,
   textoHechosAutonomos,
   textoHechosDecreto27424,
   textoHechosIntro,
@@ -28,13 +37,11 @@ import {
   textoHechosPBU,
   textoHechosPCPAP,
   textoObjetoInconstitucionalidad,
-  textoObjetoMovilidadBadaro,
-  textoObjetoPBU,
   textoObjetoRedeterminacion,
   textoPersoneria,
-  textoPetitorioExencionGanancias,
-  textoPetitorioInconstitucionalidadTope,
-  textoReparacionHistorica,
+  textoPruebaAdjunta,
+  textoPruebaEnPoder,
+  TEXTO_REPARACION_HISTORICA,
 } from "./templates";
 
 export interface SectionResult {
@@ -45,7 +52,7 @@ export interface SectionResult {
 // Encabezamiento — siempre presente, contenido dinámico. No lleva numeral: va
 // antes de "I.- PERSONERÍA", entre el título del documento y las secciones numeradas.
 export function buildEncabezamiento(output: DemandaOutput): Paragraph[] {
-  return [boldParagraph(TEXTOS_FIJOS.srJuez), bodyParagraph(textoEncabezamiento(output.input))];
+  return [boldItalicParagraph(TEXTOS_FIJOS.srJuez), bodyParagraphSpans(encabezamientoSpans(output.input))];
 }
 
 // I. Personería — siempre presente, primera sección numerada.
@@ -59,7 +66,8 @@ export function buildPersoneria(output: DemandaOutput): SectionResult {
 // II. Objeto — siempre presente. (a) y (b) son ítems fijos (con partes
 // condicionales), (c) y (d) solo aparecen según flags — ver
 // specs/business-rules.md. Las letras se asignan dinámicamente según qué
-// ítems apliquen, para no dejar huecos si (c) o (d) no corresponden.
+// ítems apliquen, para no dejar huecos si (c) o (d) no corresponden. El Objeto
+// del original termina en el ítem con letra: no lleva párrafos adicionales.
 export function buildObjeto(output: DemandaOutput): SectionResult {
   const { flags } = output;
   const paragraphs: Paragraph[] = [bodyParagraph(TEXTOS_FIJOS.objetoIntro)];
@@ -72,39 +80,57 @@ export function buildObjeto(output: DemandaOutput): SectionResult {
     paragraphs.push(letteredItemParagraph(`${String.fromCharCode(97 + i)}) ${texto}`));
   });
 
-  if (flags.reclamaPBU && flags.modeloPBU) {
-    paragraphs.push(bodyParagraph(textoObjetoPBU(flags.modeloPBU)));
-  }
-  if (flags.movilidadBadaro) {
-    paragraphs.push(bodyParagraph(textoObjetoMovilidadBadaro));
-  }
-
   return { title: "Objeto", paragraphs };
 }
 
-// III. Exención — fijo, siempre presente.
+// III. Exención — fijo, siempre presente. Título completo, tal como el original.
 export function buildExencion(): SectionResult {
-  return { title: "Exención", paragraphs: [bodyParagraph(TEXTOS_FIJOS.exencion)] };
-}
-
-// IV. Reparación Histórica — condicional, se omite si aceptoReparacionHistorica = 'sin_propuesta'.
-export function buildReparacionHistorica(output: DemandaOutput): SectionResult | null {
-  const estado = output.flags.aceptoReparacionHistorica;
-  if (estado === "sin_propuesta") return null;
   return {
-    title: "Reparación Histórica",
-    paragraphs: [bodyParagraph(textoReparacionHistorica(estado))],
+    title: "Exención de abonar la tasa de justicia",
+    paragraphs: [bodyParagraph(TEXTOS_FIJOS.exencion)],
   };
 }
 
-// V. Hechos — siempre presente; A. Recálculo, B. Movilidad, C. Autónomos condicionales.
+// IV. Reparación Histórica — siempre presente, texto único verbatim del modelo
+// (no depende de aceptoReparacionHistorica, ver TEXTO_REPARACION_HISTORICA).
+export function buildReparacionHistorica(): SectionResult {
+  return {
+    title: "Reparación Histórica",
+    paragraphs: [bodyParagraph(TEXTO_REPARACION_HISTORICA)],
+  };
+}
+
+// V. Habilitación de la Instancia — fijo + dinámico, siempre presente, no
+// depende de flags (ver DEMANDA_MODELO.docx y specs/docx-generator.md).
+export function buildHabilitacionInstancia(output: DemandaOutput): SectionResult {
+  return {
+    title: "Habilitación de la Instancia",
+    paragraphs: [
+      bodyParagraph(TEXTOS_FIJOS.habilitacionInstanciaIntro),
+      bodyParagraph(textoHabilitacionInstancia(output.input)),
+    ],
+  };
+}
+
+// VI. Hechos — siempre presente. Estructura del modelo: relato del beneficio,
+// los párrafos fijos de alegato (falta de movilidad + respuesta al planteo de
+// caducidad que opone ANSES), y luego las sub-secciones con letra
+// A) RECÁLCULO DEL HABER INICIAL / B) MOVILIDAD / C) TOPES.
 export function buildHechos(output: DemandaOutput): SectionResult {
   const { input, flags, calculated } = output;
-  const paragraphs: Paragraph[] = [bodyParagraph(TEXTOS_FIJOS.hechosIntroTitulo), bodyParagraph(textoHechosIntro(input))];
+  const paragraphs: Paragraph[] = [bodyParagraph(textoHechosIntro(input))];
 
-  const tieneRecalculo = flags.reclamaPBU || flags.reclamaPCPAP || flags.excedente30Anos;
+  for (const alegato of TEXTOS_FIJOS.hechosAlegato) {
+    paragraphs.push(bodyParagraph(alegato));
+  }
+
+  // A) Recálculo del haber inicial — incluye PBU, PC/PAP, excedente y, cuando
+  // corresponde, los servicios autónomos (en el modelo el recálculo de
+  // autónomos es parte del haber inicial, no una sub-sección con letra propia).
+  const tieneRecalculo =
+    flags.reclamaPBU || flags.reclamaPCPAP || flags.excedente30Anos || flags.esAutonomo;
   if (tieneRecalculo) {
-    paragraphs.push(subHeadingParagraph("A", "Recálculo"));
+    paragraphs.push(subHeadingParagraph("A", "Recálculo del haber inicial"));
     if (flags.reclamaPBU && flags.modeloPBU) {
       paragraphs.push(bodyParagraph(textoHechosPBU(flags.modeloPBU, input.pbuCaja, input.pbuIsbic)));
     }
@@ -121,6 +147,9 @@ export function buildHechos(output: DemandaOutput): SectionResult {
           textoExcedente(input.totalAnosAportados, calculated.excedenteAnos, calculated.porcentajePlusExcedente)
         )
       );
+    }
+    if (flags.esAutonomo) {
+      paragraphs.push(bodyParagraph(textoHechosAutonomos(input.periodosAutonomos)));
     }
   }
 
@@ -150,15 +179,20 @@ export function buildHechos(output: DemandaOutput): SectionResult {
     }
   }
 
-  if (flags.esAutonomo) {
-    paragraphs.push(subHeadingParagraph("C", "Servicios Autónomos"));
-    paragraphs.push(bodyParagraph(textoHechosAutonomos(input.periodosAutonomos)));
+  // C) Topes — el planteo de inconstitucionalidad del art. 9 ley 24.463 va acá,
+  // dentro de Hechos, no como sección numerada aparte (ver DEMANDA_MODELO.docx).
+  if (flags.topeArt9Ley24463) {
+    paragraphs.push(subHeadingParagraph("C", "Topes"));
+    paragraphs.push(numberedSubHeadingParagraph(TEXTOS_FIJOS.topesSubtitulo));
+    for (const parrafo of TEXTOS_FIJOS.topesArt9) {
+      paragraphs.push(bodyParagraph(parrafo));
+    }
   }
 
   return { title: "Hechos", paragraphs };
 }
 
-// VI. Cálculos — siempre presente; desglose condicional según los mismos flags que Hechos.
+// VII. Cálculos — siempre presente; desglose condicional según los mismos flags que Hechos.
 export function buildCalculos(output: DemandaOutput): SectionResult {
   const { input, flags, calculated } = output;
   const paragraphs: Paragraph[] = [bodyParagraph(TEXTOS_FIJOS.calculosIntroTitulo)];
@@ -235,18 +269,56 @@ export function buildCalculos(output: DemandaOutput): SectionResult {
   return { title: "Cálculos", paragraphs };
 }
 
-// VII. Derecho — fundamentos específicos del caso. Condicional: solo si topeArt9Ley24463.
-export function buildDerechoEspecifico(output: DemandaOutput): SectionResult | null {
-  if (!output.flags.topeArt9Ley24463) return null;
+// VIII. Costas — fijo, siempre presente. El título completo del modelo incluye
+// el pedido de inconstitucionalidad del art. 3 del DNU 157/18.
+export function buildCostas(): SectionResult {
   return {
-    title: "Derecho — fundamentos específicos del caso",
-    paragraphs: [bodyParagraph(textoDerechoTopeArt9)],
+    title: "Costas. Solicito inconstitucionalidad del art. 3 del D.N.U. 157/2018",
+    paragraphs: [bodyParagraph(TEXTOS_FIJOS.costas)],
   };
 }
 
-// VIII. Costas — fijo, siempre presente.
-export function buildCostas(): SectionResult {
-  return { title: "Costas", paragraphs: [bodyParagraph(TEXTOS_FIJOS.costas)] };
+// IX. Inconstitucionalidad del art. 22 de la ley 24.463 — fijo, siempre
+// presente (el art. 22 se impugna en el Objeto b, que también es fijo).
+export function buildInconstitucionalidadArt22(): SectionResult {
+  return {
+    title: "Inconstitucionalidad del art. 22 de la ley 24.463",
+    paragraphs: TEXTOS_FIJOS.inconstitucionalidadArt22.map((p) => bodyParagraph(p)),
+  };
+}
+
+// X. Impuesto a las Ganancias — condicional: solo si exencionGanancias.
+export function buildImpuestoGanancias(output: DemandaOutput): SectionResult | null {
+  if (!output.flags.exencionGanancias) return null;
+  return {
+    title: "Impuesto a las Ganancias",
+    paragraphs: [
+      ...TEXTOS_GANANCIAS.map((p) => bodyParagraph(p)),
+      bodyParagraph(textoGananciasCierre(output.input.genero, output.calculated.edadActual)),
+    ],
+  };
+}
+
+// XI. Tasa de interés aplicable — fijo, siempre presente.
+export function buildTasaInteres(): SectionResult {
+  return { title: "Tasa de interés aplicable", paragraphs: [bodyParagraph(TEXTOS_FIJOS.tasaInteres)] };
+}
+
+// XII. Prueba — siempre presente. Documental (adjunta + en poder de la
+// demandada) y pericial en subsidio, siguiendo el orden del modelo.
+export function buildPrueba(output: DemandaOutput): SectionResult {
+  const { input, flags } = output;
+  return {
+    title: "Prueba",
+    paragraphs: [
+      numberedSubHeadingParagraph(TEXTOS_FIJOS.pruebaDocumentalTitulo),
+      numberedSubHeadingParagraph(TEXTOS_FIJOS.pruebaAdjuntaTitulo),
+      bodyParagraph(textoPruebaAdjunta(input, flags)),
+      numberedSubHeadingParagraph(TEXTOS_FIJOS.pruebaEnPoderTitulo),
+      bodyParagraph(textoPruebaEnPoder(input)),
+      bodyParagraph(TEXTOS_FIJOS.pruebaPericial),
+    ],
+  };
 }
 
 // XIII. Derecho — fundamentos generales — fijo, siempre presente.
@@ -254,21 +326,36 @@ export function buildDerechoGeneral(): SectionResult {
   return { title: "Derecho", paragraphs: [bodyParagraph(TEXTOS_FIJOS.derechoGeneral)] };
 }
 
-// XIV. Caso Federal — fijo, siempre presente.
+// XV. Caso Federal — fijo, siempre presente. Todo el párrafo va sin negrita
+// (ver DEMANDA_MODELO.docx).
 export function buildCasoFederal(): SectionResult {
-  return { title: "Caso Federal", paragraphs: [bodyParagraph(TEXTOS_FIJOS.casoFederal)] };
+  return {
+    title: "Caso Federal",
+    paragraphs: [bodyParagraph(TEXTOS_FIJOS.casoFederal)],
+  };
 }
 
-// XV. Petitorio — siempre presente; agrega pedidos condicionales (tope art. 9, exención de ganancias).
-export function buildPetitorio(output: DemandaOutput): SectionResult {
-  const { flags } = output;
-  const items: string[] = [...TEXTOS_FIJOS.petitorioBase];
-
-  if (flags.topeArt9Ley24463) items.push(textoPetitorioInconstitucionalidadTope);
-  if (flags.exencionGanancias) items.push(textoPetitorioExencionGanancias);
+// XV. Petitorio — siempre presente. Los cinco ítems son fijos: el pedido
+// genérico "Se haga lugar a los planteos de inconstitucionalidad formulados"
+// cubre todos los planteos del escrito, por eso no hay ítems condicionales
+// (ver DEMANDA_MODELO.docx). Van numerados manualmente como texto ("1)", "2)",
+// ...), sin numeración automática de Word — así está en el original.
+export function buildPetitorio(): SectionResult {
+  const items = TEXTOS_FIJOS.petitorioBase;
 
   return {
     title: "Petitorio",
-    paragraphs: items.map((item) => listItemParagraph(item)),
+    paragraphs: [
+      bodyParagraph(TEXTOS_FIJOS.petitorioIntro),
+      ...items.map((item, i) => letteredItemParagraph(`${i + 1}) ${item}`)),
+    ],
   };
+}
+
+// Cierre — fórmula de cierre estándar, sin numeral, va después de Petitorio.
+export function buildCierre(): Paragraph[] {
+  return [
+    boldItalicParagraph(TEXTOS_FIJOS.cierre.proveer),
+    boldItalicParagraph(TEXTOS_FIJOS.cierre.seraJusticia),
+  ];
 }

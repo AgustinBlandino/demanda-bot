@@ -45,19 +45,23 @@ Formato: cada regla es `SI <condición> ENTONCES <qué se incluye>`.
 
 ## Reparación Histórica
 
-- **SI** `aceptoReparacionHistorica = 'si'` **ENTONCES** incluir párrafo aclaratorio de que el actor adhirió al programa y el reclamo se circunscribe a las diferencias no cubiertas por el acuerdo.
-- **SI** `aceptoReparacionHistorica = 'no'` **ENTONCES** incluir párrafo de que el actor rechazó expresamente la propuesta.
-- **SI** `aceptoReparacionHistorica = 'sin_propuesta'` **ENTONCES** omitir toda mención a Reparación Histórica (no aplica al caso).
+La sección "IV.- REPARACIÓN HISTÓRICA" es **fija**: siempre se incluye y siempre imprime el mismo texto, verbatim de `DEMANDA_MODELO.docx`:
+
+> "Informo que la parte actora no ha recibido propuesta de reparación histórica en el marco de la ley 27.260 (ver constancia), lo que solicito se tenga presente a sus efectos.-"
+
+El flag `aceptoReparacionHistorica` **no afecta** el documento generado. Antes había redacciones distintas para `'si'` y `'no'`, pero estaban inventadas (el modelo solo documenta el caso "sin propuesta") y se eliminaron. Si en el futuro se necesita cubrir los otros dos estados, hay que incorporar la redacción real provista por el estudio, no parafrasearla.
 
 ## Tope art. 9 ley 24.463
 
-- **SI** `topeArt9Ley24463 = true` **ENTONCES** incluir párrafo en Derecho impugnando la constitucionalidad del tope aplicado, y ajustar el petitorio para pedir su declaración de inconstitucionalidad.
-- **SI** `topeArt9Ley24463 = false` **ENTONCES** omitir esa impugnación.
+- **SI** `topeArt9Ley24463 = true` **ENTONCES** incluir la sub-sección "C) TOPES" dentro de Hechos, con el sub-título "1.- INCONSTITUCIONALIDAD DEL ART. 9 DE LA LEY 24.463" y los dos párrafos fijos del modelo (fallos "Actis Caporale"/"Túdor" y "Chocobar"/"Zárate").
+- **SI** `topeArt9Ley24463 = false` **ENTONCES** omitir esa sub-sección.
+- El petitorio **no** cambia: su ítem 3 ("Se haga lugar a los planteos de inconstitucionalidad formulados.-") ya cubre este planteo y es fijo.
 
 ## Exención de ganancias
 
-- **SI** `exencionGanancias = true` **ENTONCES** incluir en el Petitorio el pedido expreso de exención del impuesto a las ganancias sobre las diferencias reclamadas.
-- **SI** `exencionGanancias = false` **ENTONCES** omitir ese pedido.
+- **SI** `exencionGanancias = true` **ENTONCES** incluir el ítem (d) del Objeto y la sección completa "X.- IMPUESTO A LAS GANANCIAS" (párrafos fijos del modelo + cierre dinámico que invoca la edad del actor como factor de vulnerabilidad).
+- **SI** `exencionGanancias = false` **ENTONCES** omitir ambos.
+- El petitorio **no** cambia (ver arriba).
 
 ## Servicios autónomos
 
@@ -77,9 +81,11 @@ Formato: cada regla es `SI <condición> ENTONCES <qué se incluye>`.
 | `movilidadSuspension2020` | — | sub-sección movilidad 2020 | % incremento 2020 | — |
 | `ley27609` | — | sub-sección ley 27.609 | diferencia ley 27.609 | — |
 | `decreto27424` | — | mención decreto | — | — |
-| `aceptoReparacionHistorica` | — | párrafo aclaratorio | — | — |
-| `topeArt9Ley24463` | — | — | — | pedido inconstitucionalidad |
-| `exencionGanancias` | — | — | — | pedido exención |
-| `esAutonomo` | — | sección autónomos | diferencia autónomos | — |
+| `aceptoReparacionHistorica` | — | — (sección IV es fija) | — | — |
+| `topeArt9Ley24463` | — | sub-sección C) TOPES | — | — |
+| `exencionGanancias` | ítem (d) | — | — | sección X Ganancias |
+| `esAutonomo` | — | párrafo autónomos dentro de A) | diferencia autónomos | — |
 
-Las secciones fijas (III Exención genérica de tasas, VIII Costas, XIII Derecho general, XIV Caso Federal, XV Petitorio base) no dependen de flags — ver `specs/docx-generator.md`.
+Las secciones fijas (III Exención genérica de tasas, V Habilitación de la Instancia, los 4 párrafos de alegato de VI Hechos, VIII Costas, IX Inconstitucionalidad art. 22, XI Tasa de interés, XII Prueba, XIII Derecho general, XIV Caso Federal, XV Petitorio) no dependen de flags — ver `specs/docx-generator.md`. V Habilitación de la Instancia siempre se incluye, con los datos de reclamo administrativo del paso 7 del formulario (`fechaReclamo`, `numeroResolucionDenegatoria`, `fechaRegistro`, `fechaEntregaEncasillero`, `numeroExpedienteReajuste`).
+
+El Petitorio ya no tiene ítems condicionales: sus 5 ítems son fijos y el ítem 3 cubre genéricamente todos los planteos de inconstitucionalidad.

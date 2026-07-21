@@ -37,6 +37,10 @@ specs/                              # el dominio: qué es una demanda, qué regl
 tasks/                              # qué hay que hacer, en orden
 ```
 
+## Fuente de verdad del formato del documento
+
+`DEMANDA_MODELO.docx` (raíz del proyecto, convertido desde `DEMANDA_MODELO.doc`) es una demanda real y es la fuente de verdad para TODO lo relacionado a formato, estilo y orden del Word generado: márgenes, tipografía, subrayados, negritas, mayúsculas, espaciado, orden de las secciones, encabezados, numeración, etc. Cualquier cambio en `src/lib/docx/` (sections.ts, templates.ts, estilos) debe verificarse contra este archivo, no inventarse ni asumirse. Si algo en `specs/docx-generator.md` contradice a `DEMANDA_MODELO.docx`, el archivo modelo gana — la spec debe actualizarse para reflejarlo, no al revés.
+
 ## Dónde buscar
 
 - **`specs/overview.md`** — qué es el proyecto, glosario legal, alcance de la V1

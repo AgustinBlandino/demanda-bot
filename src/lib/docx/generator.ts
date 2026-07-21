@@ -8,22 +8,29 @@ import { PAGE_CONFIG, documentTitleParagraph, headingParagraph } from "./styles"
 import {
   buildCalculos,
   buildCasoFederal,
+  buildCierre,
   buildCostas,
-  buildDerechoEspecifico,
   buildDerechoGeneral,
   buildEncabezamiento,
   buildExencion,
+  buildHabilitacionInstancia,
   buildHechos,
+  buildImpuestoGanancias,
+  buildInconstitucionalidadArt22,
   buildObjeto,
   buildPersoneria,
   buildPetitorio,
+  buildPrueba,
   buildReparacionHistorica,
+  buildTasaInteres,
   type SectionResult,
 } from "./sections";
 
 // Números romanos usados para numerar las secciones efectivamente incluidas.
 // Las secciones condicionales que no aplican no ocupan numeral (ver specs/docx-generator.md).
-const ROMANOS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"];
+const ROMANOS = [
+  "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI",
+];
 
 // V1 solo contempla demandas de reajuste de haberes (ver specs/overview.md), por eso el título es fijo.
 const TITULO_DOCUMENTO = "PROMUEVE DEMANDA POR REAJUSTE DE HABERES";
@@ -37,14 +44,18 @@ export function buildDemandaDocument(output: DemandaOutput): Document {
     buildPersoneria(output),
     buildObjeto(output),
     buildExencion(),
-    buildReparacionHistorica(output),
+    buildReparacionHistorica(),
+    buildHabilitacionInstancia(output),
     buildHechos(output),
     buildCalculos(output),
-    buildDerechoEspecifico(output),
     buildCostas(),
+    buildInconstitucionalidadArt22(),
+    buildImpuestoGanancias(output),
+    buildTasaInteres(),
+    buildPrueba(output),
     buildDerechoGeneral(),
     buildCasoFederal(),
-    buildPetitorio(output),
+    buildPetitorio(),
   ];
 
   const children: Paragraph[] = [
@@ -58,6 +69,7 @@ export function buildDemandaDocument(output: DemandaOutput): Document {
     children.push(...section.paragraphs);
     numeralIndex += 1;
   }
+  children.push(...buildCierre());
 
   return new Document({
     sections: [

@@ -10,19 +10,30 @@ Cómo se arma el documento Word final a partir de `DemandaOutput`. Implementaci�
 I     Personería
 II    Objeto
 III   Exención (fijo)
-IV    Reparación Histórica (condicional)
-V     Hechos
-      A. Recálculo (PBU / PC / PAP)
-      B. Movilidad
-      C. Servicios Autónomos (condicional)
-VI    Cálculos
-VII   Derecho — fundamentos específicos del caso
-VIII  Costas (fijo)
-IX-XII (reservado para secciones específicas adicionales según el caso: prueba, medida cautelar, etc. — a definir en implementación)
+IV    Reparación Histórica (texto según aceptoReparacionHistorica)
+V     Habilitación de la Instancia (fijo + dinámico, no depende de flags)
+VI    Hechos
+      [relato del beneficio + 4 párrafos fijos de alegato]
+      A) RECÁLCULO DEL HABER INICIAL (PBU / PC / PAP / excedente / autónomos)
+      B) MOVILIDAD
+      C) TOPES (condicional: topeArt9Ley24463)
+VII   Cálculos
+VIII  Costas. Solicito inconstitucionalidad del art. 3 del D.N.U. 157/2018 (fijo)
+IX    Inconstitucionalidad del art. 22 de la ley 24.463 (fijo)
+X     Impuesto a las Ganancias (condicional: exencionGanancias)
+XI    Tasa de interés aplicable (fijo)
+XII   Prueba (documental adjunta / en poder de la demandada / pericial en subsidio)
 XIII  Derecho (fijo, fundamentos generales)
 XIV   Caso Federal (fijo)
-XV    Petitorio
+XV    Petitorio (5 ítems fijos)
+      [Cierre — "PROVEER DE CONFORMIDAD" / "SERÁ JUSTICIA", sin numeral]
 ```
+
+La numeración coincide con la de `DEMANDA_MODELO.docx` de VIII en adelante. El
+modelo no tiene una sección VII (salta de VI Hechos a VIII Costas); el sistema
+usa ese numeral para Cálculos, que en el original va embebido dentro de los
+Hechos. Las sub-secciones de Hechos usan el formato del original —
+"A) RECÁLCULO DEL HABER INICIAL" — con letra y paréntesis, en mayúsculas.
 
 El título del documento y el Encabezamiento ("Sr. Juez:" + el párrafo de
 presentación del abogado) van antes de la primera sección numerada y no
@@ -33,9 +44,11 @@ se deja un hueco "IV. (no aplica)").
 
 ## Fijo vs. condicional vs. dinámico
 
-- **FIJO** — texto idéntico en todas las demandas, sin importar los datos del caso: "Sr. Juez:", III Exención, VIII Costas, XIII Derecho (fundamentos generales), XIV Caso Federal, XV Petitorio (la parte base, no los pedidos condicionales que se agregan según flags).
-- **CONDICIONAL** — el párrafo/sección entero se incluye o se omite según `DemandaFlags`: II Objeto (los artículos citados varían según `modeloPBU`), IV Reparación Histórica, V.A Recálculo, V.B Movilidad, V.C Autónomos. Ver `specs/business-rules.md` para el mapeo completo flag → sección.
-- **DINÁMICO** — el texto está siempre presente pero con placeholders reemplazados por valores de `DemandaInput`/`DemandaCalculated`: nombres, DNI, fechas, montos, porcentajes. El Encabezamiento y I Personería son enteramente dinámicos (siempre presentes, sin variación estructural).
+- **FIJO** — texto idéntico en todas las demandas, sin importar los datos del caso, y **copiado verbatim de `DEMANDA_MODELO.docx`** (no se parafrasea ni se resume): "Sr. Juez:", III Exención, la primera oración de V Habilitación de la Instancia, los 4 párrafos de alegato de VI Hechos (falta de movilidad y respuesta al planteo de caducidad de ANSES), VI.C Topes, VIII Costas, IX Inconstitucionalidad art. 22, X Impuesto a las Ganancias (salvo su párrafo de cierre), XI Tasa de interés, la pericial de XII Prueba, XIII Derecho (fundamentos generales), XIV Caso Federal, los 5 ítems de XV Petitorio más su frase introductoria "Por todo lo expuesto, solicito:", y el Cierre final ("PROVEER DE CONFORMIDAD" / "SERÁ JUSTICIA").
+- **CONDICIONAL** — el párrafo/sección entero se incluye o se omite según `DemandaFlags`: II Objeto (los artículos citados varían según `modeloPBU`), VI.A Recálculo, VI.B Movilidad, VI.C Topes (`topeArt9Ley24463`), X Impuesto a las Ganancias (`exencionGanancias`). Ver `specs/business-rules.md` para el mapeo completo flag → sección.
+- **DINÁMICO** — el texto está siempre presente pero con placeholders reemplazados por valores de `DemandaInput`/`DemandaCalculated`: nombres, DNI, fechas, montos, porcentajes. El Encabezamiento, I Personería, el segundo párrafo de V Habilitación de la Instancia (fecha de reclamo, resolución denegatoria, pedido de oficio), el relato de apertura de VI Hechos, la documental de XII Prueba y el cierre de X Ganancias (edad del actor) son dinámicos.
+
+El Petitorio **no** lleva ítems condicionales: el ítem 3 del modelo ("Se haga lugar a los planteos de inconstitucionalidad formulados.-") es genérico y cubre todos los planteos del escrito.
 
 ## Estilos Word
 
@@ -55,8 +68,12 @@ para encuadernación/sello):
 | Alineación cuerpo | justificado |
 | Sangría de primera línea (cuerpo) | 1.25cm (firstLineIndent real, no espacios tipeados) |
 | Títulos de sección (ej. "I.- OBJETO") | Times New Roman 12pt, negrita, sin subrayado, justificado, sin sangría |
-| Título del documento (ej. "PROMUEVE DEMANDA POR REAJUSTE DE HABERES") | Times New Roman 12pt, cursiva, sin negrita, justificado |
-| Ítems de petitorio (con viñeta) | igual que cuerpo, sin sangría de primera línea |
+| Título del documento (ej. "PROMUEVE DEMANDA POR REAJUSTE DE HABERES") | Times New Roman 12pt, negrita, subrayado, sin cursiva, justificado (así en `DEMANDA_MODELO.docx`: el estilo "heading 1" del original es 14pt, pero el run de texto lo sobrescribe a 12pt) |
+| "Sr. Juez:" (Encabezamiento) | igual que títulos de sección, pero además en cursiva |
+| Subtítulos de sub-sección (ej. "A. Recálculo") | negrita + cursiva; el subrayado va solo sobre el título, no sobre la letra ni el separador ("A. " sin subrayar + "Recálculo" subrayado) — así en `DEMANDA_MODELO.docx` (B) MOVILIDAD, C) TOPES) |
+| Ítems de petitorio | igual que cuerpo, sin sangría de primera línea, numerados manualmente como texto ("1)", "2)", ...) — sin viñeta ni numeración automática de Word, tal como el original |
+| Caso Federal | todo el párrafo sin negrita (un solo tramo de estilo, no dos) — así en `DEMANDA_MODELO.docx` |
+| Cierre ("PROVEER DE CONFORMIDAD" / "SERÁ JUSTICIA") | igual que "Sr. Juez:": negrita + cursiva, sin numeral |
 
 Definidos como constantes/helpers en `src/lib/docx/styles.ts` (`PAGE_CONFIG`,
 `BODY_TEXT_STYLE`, `SECTION_HEADING_STYLE`, `DOCUMENT_TITLE_STYLE`) y usados

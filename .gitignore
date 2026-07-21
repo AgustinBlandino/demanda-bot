@@ -20,3 +20,6 @@ next-env.d.ts
 # misc
 .DS_Store
 *.log
+
+# espacio de trabajo de /comparar-demanda — archivo de iteración, no artefacto del proyecto
+comparacion-demandas/ultima.docx

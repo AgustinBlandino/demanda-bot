@@ -165,10 +165,13 @@ describe("generateDemandaDocxBuffer", () => {
     it("sigue incluyendo las secciones fijas", () => {
       expect(xml).toContain("exenta de tributar tasa de justicia");
       expect(xml).toContain("CASO FEDERAL");
+      // Reparación Histórica nunca se omite: con "sin_propuesta" incluye el
+      // párrafo de que no se recibió propuesta (ver specs/business-rules.md).
+      expect(xml).toContain("REPARACIÓN HIST");
+      expect(xml).toContain("no ha recibido propuesta");
     });
 
     it("omite las secciones y párrafos condicionales", () => {
-      expect(xml).not.toContain("REPARACIÓN HIST");
       expect(xml).not.toContain("servicios en carácter autónomo");
       expect(xml).not.toContain("274/24");
       expect(xml).not.toContain("exención del impuesto a las ganancias");
