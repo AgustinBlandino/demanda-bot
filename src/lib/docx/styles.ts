@@ -2,10 +2,11 @@
 // Replican el formato del escrito judicial original: Times New Roman 12pt,
 // A4 con márgenes asimétricos (5cm sup/izq/inf, 1.7cm der — para encuadernación/sello).
 
-import { AlignmentType, LineRuleType, Paragraph, TextRun } from "docx";
+import { AlignmentType, LineRuleType, Paragraph, TextRun, UnderlineType } from "docx";
 
 export const FONT_FAMILY = "Times New Roman";
 export const SIZE_BODY = 24; // 12pt, en half-points (unidad que usa docx)
+export const SIZE_TITLE = 28; // 14pt — tamaño del título en el original (estilo "heading 1")
 export const LINE_SPACING_1_5 = 360; // 240 = interlineado simple -> 360 = 1.5
 export const FIRST_LINE_INDENT = "1.25cm";
 
@@ -43,14 +44,19 @@ export const SECTION_HEADING_STYLE = {
   run: { font: FONT_FAMILY, size: SIZE_BODY, bold: true },
 } as const;
 
-// Título del documento ("PROMUEVE DEMANDA POR REAJUSTE DE HABERES"): cursiva,
-// sin negrita, justificado.
+// Título del documento ("PROMUEVE DEMANDA POR REAJUSTE DE HABERES"): negrita,
+// subrayado, 14pt, justificado (estilo "heading 1" del original).
 export const DOCUMENT_TITLE_STYLE = {
   paragraph: {
     alignment: AlignmentType.JUSTIFIED,
     spacing: { line: LINE_SPACING_1_5, lineRule: LineRuleType.AUTO, before: 0, after: 0 },
   },
-  run: { font: FONT_FAMILY, size: SIZE_BODY, italics: true },
+  run: {
+    font: FONT_FAMILY,
+    size: SIZE_TITLE,
+    bold: true,
+    underline: { type: UnderlineType.SINGLE },
+  },
 } as const;
 
 // Párrafo de cuerpo: justificado, interlineado 1.5, sangría de primera línea.
@@ -82,7 +88,7 @@ export function boldParagraph(text: string): Paragraph {
   });
 }
 
-// Título del documento, ej. "PROMUEVE DEMANDA POR REAJUSTE DE HABERES" — cursiva.
+// Título del documento, ej. "PROMUEVE DEMANDA POR REAJUSTE DE HABERES" — negrita y subrayado.
 export function documentTitleParagraph(text: string): Paragraph {
   return new Paragraph({
     ...DOCUMENT_TITLE_STYLE.paragraph,
@@ -90,14 +96,17 @@ export function documentTitleParagraph(text: string): Paragraph {
   });
 }
 
-// Subtítulo de sub-sección lateral: "A. Recálculo" — misma tipografía, negrita, sin sangría.
+// Subtítulo de sub-sección lateral: "A. Recálculo" — negrita; el título además
+// subrayado, tal como "A) RECÁLCULO...", "B) MOVILIDAD", "C) TOPES" en el original.
 export function subHeadingParagraph(letter: string, title: string): Paragraph {
   return new Paragraph({
     ...SECTION_HEADING_STYLE.paragraph,
     children: [
+      new TextRun({ text: `${letter}. `, ...SECTION_HEADING_STYLE.run }),
       new TextRun({
-        text: `${letter}. ${title}`,
+        text: title,
         ...SECTION_HEADING_STYLE.run,
+        underline: { type: UnderlineType.SINGLE },
       }),
     ],
   });
@@ -109,6 +118,17 @@ export function listItemParagraph(text: string): Paragraph {
     alignment: BODY_TEXT_STYLE.paragraph.alignment,
     spacing: BODY_TEXT_STYLE.paragraph.spacing,
     bullet: { level: 0 },
+    children: [new TextRun({ text, ...BODY_TEXT_STYLE.run })],
+  });
+}
+
+// Ítem con letra manual ("a) ...", "b) ..."), usado en el Objeto — igual que el
+// original: sin sangría de primera línea y sin viñeta automática (la letra va
+// escrita como parte del texto).
+export function letteredItemParagraph(text: string): Paragraph {
+  return new Paragraph({
+    alignment: BODY_TEXT_STYLE.paragraph.alignment,
+    spacing: BODY_TEXT_STYLE.paragraph.spacing,
     children: [new TextRun({ text, ...BODY_TEXT_STYLE.run })],
   });
 }

@@ -14,6 +14,13 @@ export interface FormStepProps {
   isFirst?: boolean;
   isLast?: boolean;
   nextLabel?: string;
+  // Botón de prueba: genera un documento con datos mockeados, disponible en
+  // cualquier paso del stepper para no tener que completar el formulario a mano.
+  onTestGenerate?: () => void;
+  testGenerateLabel?: string;
+  testGenerateDisabled?: boolean;
+  testStatusMessage?: string;
+  testStatusVariant?: "success" | "error";
 }
 
 export function FormStep({
@@ -26,6 +33,11 @@ export function FormStep({
   isFirst,
   isLast,
   nextLabel,
+  onTestGenerate,
+  testGenerateLabel,
+  testGenerateDisabled,
+  testStatusMessage,
+  testStatusVariant,
 }: FormStepProps) {
   return (
     <div className="mx-auto w-full max-w-2xl">
@@ -63,6 +75,30 @@ export function FormStep({
           </button>
         )}
       </div>
+
+      {onTestGenerate && (
+        <div className="mt-4 border-t border-gray-200 pt-4">
+          {testStatusMessage && (
+            <p
+              className={`mb-2 rounded-md px-3 py-2 text-sm ${
+                testStatusVariant === "error"
+                  ? "bg-red-50 text-red-700"
+                  : "bg-green-50 text-green-700"
+              }`}
+            >
+              {testStatusMessage}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={onTestGenerate}
+            disabled={testGenerateDisabled}
+            className="w-full rounded-md border border-dashed border-gray-400 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {testGenerateLabel ?? "Generar Documento Prueba"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

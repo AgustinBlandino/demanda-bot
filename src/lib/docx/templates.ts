@@ -49,6 +49,13 @@ export function pronombreActor(genero: DemandaInput["genero"]): string {
   return genero === "femenino" ? "la actora" : "el actor";
 }
 
+// Une una lista en español con comas y "y" antes del último elemento.
+function joinConY(items: string[]): string {
+  if (items.length === 0) return "";
+  if (items.length === 1) return items[0];
+  return `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;
+}
+
 // --- Textos FIJOS: idénticos en todas las demandas --------------------------
 
 export const TEXTOS_FIJOS = {
@@ -57,14 +64,17 @@ export const TEXTOS_FIJOS = {
   exencion:
     "En virtud de lo dispuesto por el art. 13, inc f), de la Ley N.º 23.898 esta causa se encuentra exenta de tributar tasa de justicia.",
 
+  // Costas — en el original (sección VIII) no es un párrafo genérico: es el
+  // alegato completo de inconstitucionalidad del art. 3 del Decreto 157/18
+  // (honorarios/costas), copiado tal cual.
   costas:
-    "Por ello, y en atención a lo expuesto, corresponde hacer lugar a la presente demanda, con expresa imposición de costas a la demandada, atento el carácter alimentario del crédito reclamado y el principio objetivo de la derrota (art. 68, CPCCN).",
+    'El artículo 3 del decreto de necesidad y urgencia 157/2018, derogó el artículo 36 de la ley 27.423, habiendo interpretado el Poder Ejecutivo Nacional a través de él, que la ley 27.423 era contraria a lo normado por la Ley 24.463 de Solidaridad Previsional, sin ponderar que el legislador, al sancionar la nueva ley de honorarios, había manifestado expresamente su voluntad de volver a aplicar el principio general de la derrota en estos casos, no habiendo un caso de necesidad y urgencia que ameritara el dictado del decreto. Asimismo, el Poder Ejecutivo nada objetó respecto del artículo 36 de la ley 27.423 en la oportunidad prevista en la Constitución Nacional para vetarla, todo lo cual fue recogido por el Dictamen del Procurador, al que remitió la C.S.J.N. el 22/6/23, en autos: "Morales, Blanca Azucena c/ ANSES s/ impugnación del acto administrativo" (FCR 21049166/2011/CS1). Allí, confirmó la declaración de inconstitucionalidad del art. 3 del DNU 157/18, restituyendo la vigencia al art. 36 de la ley 27.423 que reza: "En las causas de seguridad social los honorarios se regularán sobre el monto de las prestaciones debidas. Las costas se impondrán de acuerdo a lo normado por el Código Procesal Civil y Comercial de la Nación, en la parte general, libro 1, título II, capítulo V, con excepción de aquellos casos en que los jubilados, pensionados, afiliados o sus causahabientes resultaren vencidos, en cuyo caso se impondrán las costas en el orden causado". Agregó que el Poder Ejecutivo nada objetó respecto del artículo 36 de la ley 27.423 en la oportunidad prevista en la Constitución Nacional para vetarla, es decir, al observar dicha norma mediante el decreto 1077/2017 y que no se verificaba la existencia de circunstancias excepcionales exigida por el artículo 99, inciso 3, de la Constitución Nacional para su validez. Además, entendió de aplicación inmediata la modificación operada por el art. 36 de la ley 27.423. Por ende, pido se declare la inconstitucionalidad del art. 3 del decreto 157/18 y se impongan las costas a la demandada.',
 
   derechoGeneral:
-    'El presente reclamo encuentra fundamento en los arts. 14 bis, 17 y 18 de la Constitución Nacional, en la Ley N.º 24.241 y sus modificatorias, y en la doctrina sentada por la Corte Suprema de Justicia de la Nación in re "Badaro, Adolfo Valentín c/ ANSeS s/ reajustes varios" (Fallos 330:4866), en cuanto establece la obligación del Estado de garantizar una movilidad justa y razonable de las prestaciones previsionales, así como en la jurisprudencia posterior que reafirma el carácter sustitutivo del haber jubilatorio y su naturaleza alimentaria.',
+    "La presente demanda se apoya en los arts. 14 bis, 16, 17, 18, 28 C.N., ley 18.037, 24.241, entre otras y demás derecho y jurisprudencia aplicables.",
 
   casoFederal:
-    "Para el eventual e hipotético caso de que V.S. no hiciere lugar a lo aquí peticionado, se deja planteado el Caso Federal en los términos del art. 14 de la Ley N.º 48, por encontrarse comprometidas garantías de raigambre constitucional (arts. 14 bis, 17 y 18, C.N.), a fin de habilitar la vía del recurso extraordinario federal ante la Corte Suprema de Justicia de la Nación.",
+    "Para el supuesto que V.S. no hiciera lugar a la demanda interpuesta, en base al artículo 14 de la ley 48, hago expresa reserva del caso federal artículos 16, 14, 14 bis, 75, inc. 22, 17 y 18 de nuestra Carta Magna.",
 
   petitorioBase: [
     "Se lo tenga por presentado, por parte y por constituido el domicilio legal indicado.",
@@ -74,7 +84,15 @@ export const TEXTOS_FIJOS = {
   ],
 
   objetoIntro:
-    "Que en el carácter invocado, vengo por la presente a promover formal demanda de reajuste de haberes previsionales contra la Administración Nacional de la Seguridad Social (ANSES), con el objeto de obtener el recálculo del beneficio y el pago de las diferencias resultantes, con más sus intereses y costas.",
+    "En el carácter invocado, vengo a incoar demanda contra la Administración Nacional de la Seguridad Social (ANSES), con domicilio en Av. Paseo Colón 329, Piso 7°, de la Ciudad Autónoma de Buenos Aires, a fin de que:",
+
+  // Objeto (c): recomposición por la suspensión de movilidad 2020 — solo si
+  // flags.movilidadSuspension2020.
+  objetoMovilidad2020:
+    "Se ordene la recomposición del haber por la suspensión de la movilidad durante el año 2020, de acuerdo a la ley 27.426.",
+
+  // Objeto (d): exención de ganancias — solo si flags.exencionGanancias.
+  objetoExencionGanancias: "Se declare la exención del impuesto a las ganancias.",
 
   hechosIntroTitulo: "Que los hechos que motivan la presente acción son los siguientes:",
 
@@ -117,6 +135,47 @@ export function textoHechosIntro(input: DemandaInput): string {
     `Con fecha ${formatFecha(input.fechaReclamo)} se formuló el pertinente reclamo administrativo por ante el organismo demandado, ` +
     `sin obtener respuesta favorable, quedando así expedita la vía judicial.`
   );
+}
+
+// --- Objeto (a) y (b): ítems fijos con partes condicionales -----------------
+// Ver specs/business-rules.md. El original agrupa en (b) varios artículos a
+// impugnar; los que ya tienen flag propio (art. 9 ley 24.463, ley 27.609,
+// decreto 274/24) solo se incluyen si ese flag está activo, el resto queda fijo.
+
+export function textoObjetoRedeterminacion(flags: DemandaFlags): string {
+  const beneficios: string[] = [];
+  if (flags.reclamaPBU) beneficios.push("la P.B.U.");
+  if (flags.reclamaPCPAP) beneficios.push("la PC", "la PAP");
+
+  const redeterminar =
+    beneficios.length > 0
+      ? `Se condene a la ANSES a redeterminar ${joinConY(beneficios)} de la jubilación de mi conferente, a reajustar`
+      : "Se condene a la ANSES a reajustar";
+
+  return (
+    `${redeterminar} el haber de mi representado y a abonar las diferencias retroactivas actualizadas devengadas, ` +
+    `con más sus intereses hasta el efectivo pago, conforme surge de la liquidación acompañada o lo que en más o en menos ` +
+    `resulte de las probanzas de autos, el derecho y jurisprudencia aplicables, con costas, dejándose sin efecto la resolución denegatoria impugnada.`
+  );
+}
+
+export function textoObjetoInconstitucionalidad(flags: DemandaFlags): string {
+  // La primera cláusula usa "del" (contracción de "de" + "el") aparte para
+  // evitar el "de el" gramaticalmente incorrecto al anteponerla al listado.
+  const primeraClausula = `del art. 22${flags.topeArt9Ley24463 ? " y 9" : ""} de la ley 24.463`;
+  const restoClausulas: string[] = [
+    "el art. 3 del Decreto 157/18",
+    "el art. 20 de la ley 24.241",
+    "el art. 4 de la ley 26.417",
+    "el art. 5 de la Res. SSS 6/09 y demás normas reglamentarias",
+    "el art. 24 de la ley 24.241, sustituido por el art. 12 de la ley 26.417",
+    "el art. 30 de la ley 24.241 y normas reglamentarias",
+    "el Decreto 807/16",
+  ];
+  if (flags.ley27609) restoClausulas.push("los arts. 1 y 2 de la ley 27.609");
+  if (flags.decreto27424) restoClausulas.push("el Decreto 274/2024");
+
+  return `Se decrete la inconstitucionalidad ${primeraClausula}, ${joinConY(restoClausulas)}.`;
 }
 
 // --- Textos CONDICIONALES: PBU (ver business-rules.md) ----------------------

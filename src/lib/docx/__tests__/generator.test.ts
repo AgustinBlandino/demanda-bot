@@ -130,8 +130,8 @@ describe("generateDemandaDocxBuffer", () => {
     it("incluye los textos fijos", () => {
       expect(xml).toContain("exenta de tributar tasa de justicia");
       expect(xml).toContain("imposici");
-      expect(xml).toContain("Fallos 330:4866");
-      expect(xml).toContain("Caso Federal");
+      expect(xml).toContain("ley 18.037");
+      expect(xml).toContain("CASO FEDERAL");
     });
 
     it("reemplaza variables dinámicas con los datos del caso", () => {
@@ -164,7 +164,7 @@ describe("generateDemandaDocxBuffer", () => {
 
     it("sigue incluyendo las secciones fijas", () => {
       expect(xml).toContain("exenta de tributar tasa de justicia");
-      expect(xml).toContain("Caso Federal");
+      expect(xml).toContain("CASO FEDERAL");
     });
 
     it("omite las secciones y párrafos condicionales", () => {

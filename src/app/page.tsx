@@ -9,7 +9,7 @@ import { useState } from "react";
 import { FormStep } from "../components/FormStep";
 import { FormField, type FormFieldOption, type FormFieldType } from "../components/FormField";
 import { useFormState } from "../hooks/useFormState";
-import type { DemandaFormData } from "../lib/types";
+import type { DemandaFlags, DemandaFormData, DemandaInput } from "../lib/types";
 import { demandaSchema, stepSchemas } from "../lib/validations";
 
 interface FieldConfig {
@@ -310,6 +310,84 @@ const REVIEW_LABELS: Record<string, string> = Object.fromEntries(
 
 type GenerarStatus = "idle" | "invalid" | "loading" | "success" | "error";
 
+// Datos de prueba para el botón "Generar Documento Prueba": un caso completo,
+// ficticio, que satisface todas las validaciones (incluidas las condicionales
+// de ley 27.609 y autónomos) para poder descargar un .docx sin cargar el
+// formulario a mano. Ver specs/data-model.md para la forma de cada campo.
+const MOCK_DEMANDA_INPUT: DemandaInput = {
+  nombreAbogado: "María López (PRUEBA)",
+  tomoAbogado: "120",
+  folioAbogado: "45",
+  cuitAbogado: "27-23456789-4",
+  dniAbogado: "23456789",
+  condicionIvaAbogado: "I.V.A. Responsable Inscripta",
+  generoAbogado: "femenino",
+  domicilioEstudio: "Av. Corrientes 1234, CABA",
+
+  nombreCompleto: "Juan Pérez (DATOS DE PRUEBA)",
+  dni: "12345678",
+  cuil: "20-12345678-3",
+  genero: "masculino",
+  domicilio: "Calle Falsa 123, CABA",
+  fechaNacimiento: "1955-05-15",
+  nacionalidadActor: "argentino",
+  estadoCivilActor: "casado",
+
+  fechaAdquisicionDerecho: "2018-01-01",
+  fechaAlta: "2018-02-01",
+  numeroExpedienteJubilacion: "EXP-JUB-PRUEBA-001",
+  numeroBeneficio: "BEN-PRUEBA-001",
+  numeroExpedienteReajuste: "EXP-REAJ-PRUEBA-001",
+
+  tipoServicios: "mixto",
+  anosDependencia: 20,
+  mesesDependencia: 0,
+  anosAutonomoAntesJul94: 10,
+  mesesAutonomoAntesJul94: 0,
+  anosAutonomoDespuesJul94: 5,
+  mesesAutonomoDespuesJul94: 0,
+  totalAnosAportados: 35,
+
+  pbuCaja: 2342.8,
+  pcInicial: 9675.64,
+  papInicial: 10737.97,
+  promedioInicialDependencia: 3000,
+
+  pbuIsbic: 7695.4,
+  pcRecalculada: 11770.63,
+  papRecalculada: 12506.24,
+  promedioRecalculadoAutonomo: 2802.26,
+
+  fechaReclamo: "2019-01-01",
+
+  haberFeb2020: 64556.93,
+  haberDic2020: 80903.5,
+  haberLey27426: 91692.68,
+  haberActual: 80903.5,
+  haberLey27609: 95000,
+
+  periodosAutonomos: '7/69 a 11/96 cat "A"',
+  promedioAnses: 2547.9,
+  haberMinimoFechaAdquisicion: 2000,
+  promedioRecalcAutonomo: 2802.26,
+  coeficienteMinimos: 1.1,
+};
+
+const MOCK_DEMANDA_FLAGS: DemandaFlags = {
+  reclamaPBU: true,
+  modeloPBU: "isbic_badaro",
+  reclamaPCPAP: true,
+  excedente30Anos: true,
+  movilidadBadaro: true,
+  movilidadSuspension2020: true,
+  ley27609: true,
+  decreto27424: true,
+  aceptoReparacionHistorica: "no",
+  topeArt9Ley24463: true,
+  exencionGanancias: true,
+  esAutonomo: true,
+};
+
 function sanitizeFilenamePart(value: string): string {
   return value
     .normalize("NFD")
@@ -342,6 +420,8 @@ export default function DemandaFormPage() {
   const form = useFormState();
   const [submitStatus, setSubmitStatus] = useState<GenerarStatus>("idle");
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [testStatus, setTestStatus] = useState<GenerarStatus>("idle");
+  const [testError, setTestError] = useState<string | null>(null);
 
   const isReviewStep = form.currentStep === form.totalSteps;
   const currentStepConfig = !isReviewStep ? STEP_CONFIGS[form.currentStep - 1] : undefined;
@@ -414,6 +494,40 @@ export default function DemandaFormPage() {
     }
   }
 
+  async function handleGenerarPrueba() {
+    setTestStatus("loading");
+    setTestError(null);
+
+    try {
+      const response = await fetch("/api/demandas/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ demandaInput: MOCK_DEMANDA_INPUT, demandaFlags: MOCK_DEMANDA_FLAGS }),
+      });
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        setTestStatus("error");
+        setTestError(data.error ?? "No se pudo generar el documento de prueba.");
+        return;
+      }
+
+      const fecha = new Date().toISOString().slice(0, 10);
+      descargarDocxBase64(data.docxBase64, `Demanda_PRUEBA_${fecha}.docx`);
+      setTestStatus("success");
+    } catch {
+      setTestStatus("error");
+      setTestError("No se pudo conectar con el servidor. Verificá tu conexión e intentá de nuevo.");
+    }
+  }
+
+  const testStatusMessage =
+    testStatus === "error"
+      ? (testError ?? "Ocurrió un error al generar el documento de prueba.")
+      : testStatus === "success"
+        ? "Documento de prueba descargado."
+        : undefined;
+
   if (isReviewStep) {
     return (
       <main className="px-4">
@@ -424,6 +538,11 @@ export default function DemandaFormPage() {
           onBack={form.goBack}
           isFirst={form.isFirstStep}
           isLast
+          onTestGenerate={handleGenerarPrueba}
+          testGenerateLabel={testStatus === "loading" ? "Generando..." : "Generar Documento Prueba"}
+          testGenerateDisabled={testStatus === "loading"}
+          testStatusMessage={testStatusMessage}
+          testStatusVariant={testStatus === "error" ? "error" : "success"}
         >
           <div className="mb-4 overflow-hidden rounded-md border border-gray-200">
             <table className="w-full text-sm">
@@ -483,6 +602,11 @@ export default function DemandaFormPage() {
         onBack={form.goBack}
         isFirst={form.isFirstStep}
         isLast={form.isLastStep}
+        onTestGenerate={handleGenerarPrueba}
+        testGenerateLabel={testStatus === "loading" ? "Generando..." : "Generar Documento Prueba"}
+        testGenerateDisabled={testStatus === "loading"}
+        testStatusMessage={testStatusMessage}
+        testStatusVariant={testStatus === "error" ? "error" : "success"}
       >
         {fields.map((field) => (
           <FormField

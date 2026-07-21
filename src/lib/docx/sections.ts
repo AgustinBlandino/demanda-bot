@@ -6,7 +6,7 @@
 
 import type { Paragraph } from "docx";
 import type { DemandaOutput } from "../types";
-import { boldParagraph, bodyParagraph, listItemParagraph, subHeadingParagraph } from "./styles";
+import { boldParagraph, bodyParagraph, letteredItemParagraph, listItemParagraph, subHeadingParagraph } from "./styles";
 import {
   TEXTOS_FIJOS,
   textoCalculosAutonomos,
@@ -27,8 +27,10 @@ import {
   textoHechosMovilidadSuspension2020,
   textoHechosPBU,
   textoHechosPCPAP,
+  textoObjetoInconstitucionalidad,
   textoObjetoMovilidadBadaro,
   textoObjetoPBU,
+  textoObjetoRedeterminacion,
   textoPersoneria,
   textoPetitorioExencionGanancias,
   textoPetitorioInconstitucionalidadTope,
@@ -54,10 +56,21 @@ export function buildPersoneria(output: DemandaOutput): SectionResult {
   };
 }
 
-// II. Objeto — siempre presente; agrega fundamentos según reclamaPBU/movilidadBadaro.
+// II. Objeto — siempre presente. (a) y (b) son ítems fijos (con partes
+// condicionales), (c) y (d) solo aparecen según flags — ver
+// specs/business-rules.md. Las letras se asignan dinámicamente según qué
+// ítems apliquen, para no dejar huecos si (c) o (d) no corresponden.
 export function buildObjeto(output: DemandaOutput): SectionResult {
   const { flags } = output;
   const paragraphs: Paragraph[] = [bodyParagraph(TEXTOS_FIJOS.objetoIntro)];
+
+  const items: string[] = [textoObjetoRedeterminacion(flags), textoObjetoInconstitucionalidad(flags)];
+  if (flags.movilidadSuspension2020) items.push(TEXTOS_FIJOS.objetoMovilidad2020);
+  if (flags.exencionGanancias) items.push(TEXTOS_FIJOS.objetoExencionGanancias);
+
+  items.forEach((texto, i) => {
+    paragraphs.push(letteredItemParagraph(`${String.fromCharCode(97 + i)}) ${texto}`));
+  });
 
   if (flags.reclamaPBU && flags.modeloPBU) {
     paragraphs.push(bodyParagraph(textoObjetoPBU(flags.modeloPBU)));
