@@ -22,12 +22,23 @@ import type { DemandaFlags, DemandaInput } from "../../types";
 
 // Caso De Fazio — ver specs/overview.md
 const deFazioInput: DemandaInput = {
+  nombreAbogado: "María López",
+  tomoAbogado: "120",
+  folioAbogado: "45",
+  cuitAbogado: "27-23456789-4",
+  dniAbogado: "23456789",
+  condicionIvaAbogado: "I.V.A. Responsable Inscripta",
+  generoAbogado: "femenino",
+  domicilioEstudio: "Av. Corrientes 1234, CABA",
+
   nombreCompleto: "De Fazio",
   dni: "12345678",
   cuil: "20-12345678-3",
   genero: "masculino",
   domicilio: "Calle Falsa 123",
   fechaNacimiento: "1952-07-20",
+  nacionalidadActor: "argentino",
+  estadoCivilActor: "casado",
 
   fechaAdquisicionDerecho: "2020-01-01",
   fechaAlta: "2020-02-01",

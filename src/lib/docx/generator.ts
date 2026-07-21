@@ -4,7 +4,7 @@
 
 import { Document, Packer, type Paragraph } from "docx";
 import type { DemandaOutput } from "../types";
-import { PAGE_MARGIN, headingParagraph } from "./styles";
+import { PAGE_CONFIG, documentTitleParagraph, headingParagraph } from "./styles";
 import {
   buildCalculos,
   buildCasoFederal,
@@ -15,6 +15,7 @@ import {
   buildExencion,
   buildHechos,
   buildObjeto,
+  buildPersoneria,
   buildPetitorio,
   buildReparacionHistorica,
   type SectionResult,
@@ -24,13 +25,16 @@ import {
 // Las secciones condicionales que no aplican no ocupan numeral (ver specs/docx-generator.md).
 const ROMANOS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"];
 
+// V1 solo contempla demandas de reajuste de haberes (ver specs/overview.md), por eso el título es fijo.
+const TITULO_DOCUMENTO = "PROMUEVE DEMANDA POR REAJUSTE DE HABERES";
+
 function romano(index: number): string {
   return ROMANOS[index] ?? String(index + 1);
 }
 
 export function buildDemandaDocument(output: DemandaOutput): Document {
   const sections: (SectionResult | null)[] = [
-    buildEncabezamiento(output),
+    buildPersoneria(output),
     buildObjeto(output),
     buildExencion(),
     buildReparacionHistorica(output),
@@ -43,7 +47,10 @@ export function buildDemandaDocument(output: DemandaOutput): Document {
     buildPetitorio(output),
   ];
 
-  const children: Paragraph[] = [];
+  const children: Paragraph[] = [
+    documentTitleParagraph(TITULO_DOCUMENTO),
+    ...buildEncabezamiento(output),
+  ];
   let numeralIndex = 0;
   for (const section of sections) {
     if (!section) continue;
@@ -55,7 +62,7 @@ export function buildDemandaDocument(output: DemandaOutput): Document {
   return new Document({
     sections: [
       {
-        properties: { page: { margin: PAGE_MARGIN } },
+        properties: { page: { size: PAGE_CONFIG.size, margin: PAGE_CONFIG.margin } },
         children,
       },
     ],

@@ -4,17 +4,30 @@ export type Genero = "masculino" | "femenino";
 export type TipoServicios = "dependencia" | "autonomo" | "mixto";
 export type ModeloPBU = "isbic_badaro" | "solo_isbic" | "isbic_contra_caja";
 export type AceptoReparacionHistorica = "si" | "no" | "sin_propuesta";
+export type EstadoCivil = "soltero" | "casado" | "divorciado" | "viudo";
 
 export interface DemandaInput {
-  // Datos personales (actor) — paso 1
+  // Datos del abogado — paso 1
+  nombreAbogado: string;
+  tomoAbogado: string;
+  folioAbogado: string;
+  cuitAbogado: string; // formato XX-XXXXXXXX-X
+  dniAbogado: string;
+  condicionIvaAbogado: string;
+  generoAbogado: Genero;
+  domicilioEstudio: string;
+
+  // Datos personales (actor) — paso 2
   nombreCompleto: string;
   dni: string;
   cuil: string;
   genero: Genero;
   domicilio: string;
   fechaNacimiento: string; // ISO date
+  nacionalidadActor: string;
+  estadoCivilActor: EstadoCivil;
 
-  // Datos del beneficio (PRPA) — paso 2
+  // Datos del beneficio (PRPA) — paso 3
   fechaAdquisicionDerecho: string; // ISO date
   fechaAlta: string; // ISO date
   numeroExpedienteJubilacion: string;
@@ -22,7 +35,7 @@ export interface DemandaInput {
   numeroExpedienteReajuste?: string;
   numeroExpedienteReconocimientoServicios?: string;
 
-  // Servicios y años aportados — paso 3
+  // Servicios y años aportados — paso 4
   tipoServicios: TipoServicios;
   anosDependencia?: number;
   mesesDependencia?: number;
@@ -32,26 +45,26 @@ export interface DemandaInput {
   mesesAutonomoDespuesJul94?: number;
   totalAnosAportados: number;
 
-  // Montos iniciales (PRPA) — paso 4
+  // Montos iniciales (PRPA) — paso 5
   pbuCaja: number;
   pcInicial: number;
   papInicial: number;
   promedioInicialDependencia?: number;
 
-  // Montos recalculados (ISBIC / Badaro) — paso 5
+  // Montos recalculados (ISBIC / Badaro) — paso 6
   pbuIsbic: number;
   pbuBadaro?: number;
   pcRecalculada: number;
   papRecalculada: number;
   promedioRecalculadoAutonomo?: number;
 
-  // Reclamo administrativo — paso 6
+  // Reclamo administrativo — paso 7
   fechaReclamo: string; // ISO date
   numeroResolucionDenegatoria?: string;
   fechaRegistro?: string; // ISO date
   fechaEntregaEncasillero?: string; // ISO date
 
-  // Movilidad — haberes percibidos — paso 7
+  // Movilidad — haberes percibidos — paso 8
   haberFeb2020: number;
   haberDic2020: number;
   haberLey27426: number;
@@ -62,7 +75,7 @@ export interface DemandaInput {
   haberActual: number;
   haberLey27609?: number;
 
-  // Servicios autónomos — paso 9 (si esAutonomo)
+  // Servicios autónomos — paso 10 (si esAutonomo)
   periodosAutonomos?: string;
   promedioAnses?: number;
   haberMinimoFechaAdquisicion?: number;

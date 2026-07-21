@@ -1,7 +1,7 @@
 "use client";
 
-// Formulario multi-step (entry point). Ver specs/form-flow.md para los 10 pasos.
-// El botón "Generar demanda" del paso 10 valida el conjunto completo con Zod pero
+// Formulario multi-step (entry point). Ver specs/form-flow.md para los 11 pasos.
+// El botón "Generar demanda" del paso 11 valida el conjunto completo con Zod pero
 // todavía no dispara la llamada a POST /api/demandas/generate (eso es integración,
 // ver tasks/005-integration.md).
 
@@ -32,6 +32,18 @@ const GENERO_OPTIONS: FormFieldOption[] = [
   { value: "femenino", label: "Sra. (femenino)" },
 ];
 
+const GENERO_ABOGADO_OPTIONS: FormFieldOption[] = [
+  { value: "masculino", label: "Letrado apoderado (masculino)" },
+  { value: "femenino", label: "Letrada apoderada (femenino)" },
+];
+
+const ESTADO_CIVIL_OPTIONS: FormFieldOption[] = [
+  { value: "soltero", label: "Soltero/a" },
+  { value: "casado", label: "Casado/a" },
+  { value: "divorciado", label: "Divorciado/a" },
+  { value: "viudo", label: "Viudo/a" },
+];
+
 const TIPO_SERVICIOS_OPTIONS: FormFieldOption[] = [
   { value: "dependencia", label: "Dependencia" },
   { value: "autonomo", label: "Autónomo" },
@@ -57,14 +69,47 @@ const esAutonomoOMixto = (d: DemandaFormData) =>
 
 const STEP_CONFIGS: StepConfig[] = [
   {
+    title: "Datos del abogado",
+    fields: [
+      { name: "nombreAbogado", label: "Nombre completo del abogado", type: "text", required: true },
+      { name: "tomoAbogado", label: "Tomo (C.P.A.C.F.)", type: "text", required: true },
+      { name: "folioAbogado", label: "Folio (C.P.A.C.F.)", type: "text", required: true },
+      { name: "cuitAbogado", label: "CUIT", type: "text", required: true, helpText: "Formato: 20-12345678-3" },
+      { name: "dniAbogado", label: "DNI", type: "text", required: true, helpText: "Sin puntos, 7 u 8 dígitos" },
+      {
+        name: "condicionIvaAbogado",
+        label: "Condición frente al I.V.A.",
+        type: "text",
+        required: true,
+        helpText: 'Por defecto: "I.V.A. Responsable Inscripta"',
+      },
+      { name: "generoAbogado", label: "Género", type: "radio", required: true, options: GENERO_ABOGADO_OPTIONS },
+      { name: "domicilioEstudio", label: "Domicilio físico del estudio", type: "text", required: true },
+    ],
+  },
+  {
     title: "Datos del actor (demandante)",
     fields: [
       { name: "nombreCompleto", label: "Nombre completo", type: "text", required: true },
       { name: "dni", label: "DNI", type: "text", required: true, helpText: "Sin puntos, 7 u 8 dígitos" },
       { name: "cuil", label: "CUIL", type: "text", required: true, helpText: 'Formato: 20-12345678-3' },
       { name: "genero", label: "Género", type: "radio", required: true, options: GENERO_OPTIONS },
-      { name: "domicilio", label: "Domicilio", type: "text", required: true },
+      { name: "domicilio", label: "Domicilio real", type: "text", required: true },
       { name: "fechaNacimiento", label: "Fecha de nacimiento", type: "date", required: true },
+      {
+        name: "nacionalidadActor",
+        label: "Nacionalidad",
+        type: "text",
+        required: true,
+        helpText: "Ej: argentino / argentina",
+      },
+      {
+        name: "estadoCivilActor",
+        label: "Estado civil",
+        type: "select",
+        required: true,
+        options: ESTADO_CIVIL_OPTIONS,
+      },
     ],
   },
   {

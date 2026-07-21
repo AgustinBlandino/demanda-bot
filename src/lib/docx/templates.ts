@@ -1,7 +1,7 @@
 // Textos fijos y plantillas de párrafos condicionales/dinámicos.
 // Ver specs/docx-generator.md y specs/business-rules.md.
 
-import type { DemandaFlags, DemandaInput } from "../types";
+import type { DemandaFlags, DemandaInput, EstadoCivil, Genero } from "../types";
 
 // --- Formateo de variables --------------------------------------------------
 
@@ -18,8 +18,31 @@ export function formatFecha(fechaISO: string): string {
   return `${dia}/${mes}/${anio}`;
 }
 
-export function tratamiento(genero: DemandaInput["genero"]): string {
+export function getTratamiento(genero: Genero): string {
   return genero === "femenino" ? "Sra." : "Sr.";
+}
+
+export function getArticulo(genero: Genero): string {
+  return genero === "femenino" ? "la" : "el";
+}
+
+export function getLetradoTexto(genero: Genero): string {
+  return genero === "femenino" ? "letrada apoderada" : "letrado apoderado";
+}
+
+export function getCuitSinGuiones(cuit: string): string {
+  return cuit.replace(/-/g, "");
+}
+
+const ESTADO_CIVIL_FEMENINO: Record<EstadoCivil, string> = {
+  soltero: "soltera",
+  casado: "casada",
+  divorciado: "divorciada",
+  viudo: "viuda",
+};
+
+export function getEstadoCivilTexto(estadoCivil: EstadoCivil, genero: Genero): string {
+  return genero === "femenino" ? ESTADO_CIVIL_FEMENINO[estadoCivil] : estadoCivil;
 }
 
 export function pronombreActor(genero: DemandaInput["genero"]): string {
@@ -29,6 +52,8 @@ export function pronombreActor(genero: DemandaInput["genero"]): string {
 // --- Textos FIJOS: idénticos en todas las demandas --------------------------
 
 export const TEXTOS_FIJOS = {
+  srJuez: "Sr. Juez:",
+
   exencion:
     "En virtud de lo dispuesto por el art. 13, inc f), de la Ley N.º 23.898 esta causa se encuentra exenta de tributar tasa de justicia.",
 
@@ -60,10 +85,27 @@ export const TEXTOS_FIJOS = {
 // --- Textos DINÁMICOS: siempre presentes, con variables interpoladas -------
 
 export function textoEncabezamiento(input: DemandaInput): string {
+  const conectorApoderado =
+    input.genero === "femenino"
+      ? `de la ${getTratamiento(input.genero)}`
+      : `del ${getTratamiento(input.genero)}`;
+
   return (
-    `${input.nombreCompleto}, DNI N.º ${input.dni}, CUIL N.º ${input.cuil}, ` +
-    `con domicilio real en ${input.domicilio}, nacido/a el ${formatFecha(input.fechaNacimiento)}, ` +
-    `por derecho propio y con el patrocinio letrado que se deja constituido, a V.S. respetuosamente digo:`
+    `${input.nombreAbogado} (T° ${input.tomoAbogado}, F° ${input.folioAbogado} C.P.A.C.F., ` +
+    `CUIT Nº ${input.cuitAbogado}, DNI Nº ${input.dniAbogado}, ${input.condicionIvaAbogado}), ` +
+    `${getLetradoTexto(input.generoAbogado)} ${conectorApoderado} ${input.nombreCompleto} ` +
+    `(D.U. ${input.dni}), constituyendo domicilio procesal en ${getCuitSinGuiones(input.cuitAbogado)}, ` +
+    `físico a todo evento, en ${input.domicilioEstudio}, a V.S. me presento y digo:`
+  );
+}
+
+export function textoPersoneria(input: DemandaInput): string {
+  return (
+    `Que tal como lo acredito con el poder que acompaño, ${getArticulo(input.genero)} ` +
+    `${getTratamiento(input.genero)} ${input.nombreCompleto}, nacido/a el ${formatFecha(input.fechaNacimiento)}, ` +
+    `jubilado/a, ${input.nacionalidadActor}, ${getEstadoCivilTexto(input.estadoCivilActor, input.genero)}, ` +
+    `con domicilio real en ${input.domicilio}, me ha otorgado facultades suficientes para que ` +
+    `${input.genero === "femenino" ? "la" : "lo"} represente en estas actuaciones.-`
   );
 }
 

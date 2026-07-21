@@ -2,7 +2,7 @@
 // Ver specs/data-model.md para las reglas de cada campo y specs/form-flow.md para el mapeo por paso.
 // Convención: cada paso valida solo sus propios campos al avanzar; las reglas que cruzan
 // campos de distintos pasos (fechas relativas entre sí, requeridos condicionados por flags
-// cargados en un paso posterior) se validan recién en el schema completo (paso 10).
+// cargados en un paso posterior) se validan recién en el schema completo (paso 11).
 
 import { z } from "zod";
 
@@ -26,7 +26,20 @@ const montoPositivoOpcionalSchema = montoPositivoSchema.optional();
 const mesesSchema = z.number().int().min(0).max(11);
 const anosSchema = z.number().int().min(0);
 
-// --- Paso 1: datos personales del actor ------------------------------------
+// --- Paso 1: datos del abogado ----------------------------------------------
+
+export const stepAbogadoSchema = z.object({
+  nombreAbogado: z.string().min(3, "El nombre debe tener al menos 3 caracteres"),
+  tomoAbogado: z.string().min(1, "Requerido"),
+  folioAbogado: z.string().min(1, "Requerido"),
+  cuitAbogado: cuilSchema,
+  dniAbogado: dniSchema,
+  condicionIvaAbogado: z.string().min(1, "Requerido"),
+  generoAbogado: z.enum(["masculino", "femenino"]),
+  domicilioEstudio: z.string().min(1, "El domicilio del estudio es requerido"),
+});
+
+// --- Paso 2: datos personales del actor ------------------------------------
 
 export const step1Schema = z.object({
   nombreCompleto: z.string().min(3, "El nombre debe tener al menos 3 caracteres"),
@@ -38,9 +51,11 @@ export const step1Schema = z.object({
     (v) => Date.parse(v) < Date.now(),
     "La fecha de nacimiento debe ser una fecha pasada"
   ),
+  nacionalidadActor: z.string().min(1, "La nacionalidad es requerida"),
+  estadoCivilActor: z.enum(["soltero", "casado", "divorciado", "viudo"]),
 });
 
-// --- Paso 2: datos del beneficio (PRPA) ------------------------------------
+// --- Paso 3: datos del beneficio (PRPA) ------------------------------------
 
 export const step2Schema = z
   .object({
@@ -56,7 +71,7 @@ export const step2Schema = z
     path: ["fechaAlta"],
   });
 
-// --- Paso 3: tipo de servicios y años aportados ----------------------------
+// --- Paso 4: tipo de servicios y años aportados ----------------------------
 
 export const step3Schema = z
   .object({
@@ -99,7 +114,7 @@ export const step3Schema = z
     }
   });
 
-// --- Paso 4: montos iniciales (PRPA) ---------------------------------------
+// --- Paso 5: montos iniciales (PRPA) ---------------------------------------
 
 export const step4Schema = z.object({
   pbuCaja: montoPositivoSchema,
@@ -108,7 +123,7 @@ export const step4Schema = z.object({
   promedioInicialDependencia: montoPositivoOpcionalSchema,
 });
 
-// --- Paso 5: montos recalculados (ISBIC / Badaro) --------------------------
+// --- Paso 6: montos recalculados (ISBIC / Badaro) --------------------------
 
 export const step5Schema = z.object({
   pbuIsbic: montoPositivoSchema,
@@ -118,7 +133,7 @@ export const step5Schema = z.object({
   promedioRecalculadoAutonomo: montoPositivoOpcionalSchema,
 });
 
-// --- Paso 6: reclamo administrativo -----------------------------------------
+// --- Paso 7: reclamo administrativo -----------------------------------------
 
 export const step6Schema = z.object({
   fechaReclamo: fechaISOSchema,
@@ -127,7 +142,7 @@ export const step6Schema = z.object({
   fechaEntregaEncasillero: fechaISOSchema.optional(),
 });
 
-// --- Paso 7: movilidad — haberes percibidos ---------------------------------
+// --- Paso 8: movilidad — haberes percibidos ---------------------------------
 
 export const step7Schema = z.object({
   haberFeb2020: montoPositivoSchema,
@@ -141,7 +156,7 @@ export const step7Schema = z.object({
   haberLey27609: montoPositivoOpcionalSchema,
 });
 
-// --- Paso 8: decisiones / flags ---------------------------------------------
+// --- Paso 9: decisiones / flags ---------------------------------------------
 
 export const step8Schema = z
   .object({
@@ -168,7 +183,7 @@ export const step8Schema = z
     }
   });
 
-// --- Paso 9: servicios autónomos (condicional, solo si esAutonomo) ---------
+// --- Paso 10: servicios autónomos (condicional, solo si esAutonomo) --------
 
 export const step9Schema = z.object({
   periodosAutonomos: z.string().optional(),
@@ -182,9 +197,10 @@ export const step9Schema = z.object({
 // No bloqueante: se usa solo para mostrar una advertencia en el form, no para invalidar el paso.
 export const periodoAutonomoPattern = /^\d{1,2}\/\d{2}\s+a\s+\d{1,2}\/\d{2}\s+cat\s+"[^"]+"$/i;
 
-// --- DemandaInput completo (paso 10) ----------------------------------------
+// --- DemandaInput completo (paso 11) ----------------------------------------
 
-const demandaInputBaseSchema = step1Schema
+const demandaInputBaseSchema = stepAbogadoSchema
+  .merge(step1Schema)
   .merge(step2Schema.innerType())
   .merge(step3Schema.innerType())
   .merge(step4Schema)
@@ -264,9 +280,11 @@ export const demandaSchema = z
     }
   });
 
-// Los "10 schemas, uno por paso" del formulario. El paso 10 (review) no agrega
-// campos nuevos: revalida el conjunto completo antes de generar la demanda.
+// Los "11 schemas, uno por paso" del formulario (paso 1 = datos del abogado,
+// paso 2 = datos del actor, ... paso 11 = review). El paso 11 (review) no
+// agrega campos nuevos: revalida el conjunto completo antes de generar la demanda.
 export const stepSchemas = [
+  stepAbogadoSchema,
   step1Schema,
   step2Schema,
   step3Schema,

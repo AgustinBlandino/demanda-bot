@@ -6,8 +6,8 @@
 import { useCallback, useMemo, useState } from "react";
 import type { DemandaFormData } from "../lib/types";
 
-export const TOTAL_STEPS = 10;
-const AUTONOMOS_STEP = 9;
+export const TOTAL_STEPS = 11;
+const AUTONOMOS_STEP = 10;
 
 export interface UseFormStateResult {
   data: DemandaFormData;

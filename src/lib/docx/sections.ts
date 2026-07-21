@@ -6,7 +6,7 @@
 
 import type { Paragraph } from "docx";
 import type { DemandaOutput } from "../types";
-import { bodyParagraph, listItemParagraph, subHeadingParagraph } from "./styles";
+import { boldParagraph, bodyParagraph, listItemParagraph, subHeadingParagraph } from "./styles";
 import {
   TEXTOS_FIJOS,
   textoCalculosAutonomos,
@@ -29,6 +29,7 @@ import {
   textoHechosPCPAP,
   textoObjetoMovilidadBadaro,
   textoObjetoPBU,
+  textoPersoneria,
   textoPetitorioExencionGanancias,
   textoPetitorioInconstitucionalidadTope,
   textoReparacionHistorica,
@@ -39,11 +40,17 @@ export interface SectionResult {
   paragraphs: Paragraph[];
 }
 
-// I. Encabezamiento — siempre presente, contenido dinámico.
-export function buildEncabezamiento(output: DemandaOutput): SectionResult {
+// Encabezamiento — siempre presente, contenido dinámico. No lleva numeral: va
+// antes de "I.- PERSONERÍA", entre el título del documento y las secciones numeradas.
+export function buildEncabezamiento(output: DemandaOutput): Paragraph[] {
+  return [boldParagraph(TEXTOS_FIJOS.srJuez), bodyParagraph(textoEncabezamiento(output.input))];
+}
+
+// I. Personería — siempre presente, primera sección numerada.
+export function buildPersoneria(output: DemandaOutput): SectionResult {
   return {
-    title: "Encabezamiento",
-    paragraphs: [bodyParagraph(textoEncabezamiento(output.input))],
+    title: "Personería",
+    paragraphs: [bodyParagraph(textoPersoneria(output.input))],
   };
 }
 

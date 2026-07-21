@@ -8,12 +8,23 @@ import { generateDemandaDocxBuffer } from "../generator";
 
 // Caso De Fazio — ver specs/overview.md
 const deFazioInput: DemandaInput = {
+  nombreAbogado: "María López",
+  tomoAbogado: "120",
+  folioAbogado: "45",
+  cuitAbogado: "27-23456789-4",
+  dniAbogado: "23456789",
+  condicionIvaAbogado: "I.V.A. Responsable Inscripta",
+  generoAbogado: "femenino",
+  domicilioEstudio: "Av. Corrientes 1234, CABA",
+
   nombreCompleto: "Juan De Fazio",
   dni: "12345678",
   cuil: "20-12345678-3",
   genero: "masculino",
   domicilio: "Calle Falsa 123, CABA",
   fechaNacimiento: "1952-07-20",
+  nacionalidadActor: "argentino",
+  estadoCivilActor: "casado",
 
   fechaAdquisicionDerecho: "2020-01-01",
   fechaAlta: "2020-02-01",
@@ -117,7 +128,7 @@ describe("generateDemandaDocxBuffer", () => {
     });
 
     it("incluye los textos fijos", () => {
-      expect(xml).toContain("exenta del pago de tasa de justicia");
+      expect(xml).toContain("exenta de tributar tasa de justicia");
       expect(xml).toContain("imposici");
       expect(xml).toContain("Fallos 330:4866");
       expect(xml).toContain("Caso Federal");
@@ -152,7 +163,7 @@ describe("generateDemandaDocxBuffer", () => {
     });
 
     it("sigue incluyendo las secciones fijas", () => {
-      expect(xml).toContain("exenta del pago de tasa de justicia");
+      expect(xml).toContain("exenta de tributar tasa de justicia");
       expect(xml).toContain("Caso Federal");
     });
 

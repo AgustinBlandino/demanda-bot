@@ -10,6 +10,19 @@ Convención: fechas se modelan como `string` en formato ISO (`YYYY-MM-DD`) en el
 
 Los campos que carga el abogado en el formulario. Agrupados por sección del form (ver `specs/form-flow.md` para el mapeo paso a paso).
 
+### Datos del abogado
+
+| Campo | Tipo | Validación |
+|---|---|---|
+| `nombreAbogado` | `string` | requerido, min 3 caracteres |
+| `tomoAbogado` | `string` | requerido — tomo de matrícula C.P.A.C.F. |
+| `folioAbogado` | `string` | requerido — folio de matrícula C.P.A.C.F. |
+| `cuitAbogado` | `string` | requerido, formato `\d{2}-\d{7,8}-\d{1}` |
+| `dniAbogado` | `string` | requerido, formato `\d{7,8}` |
+| `condicionIvaAbogado` | `string` | requerido, texto libre (default sugerido: "I.V.A. Responsable Inscripta") |
+| `generoAbogado` | `'masculino' \| 'femenino'` | requerido — determina "letrado apoderado"/"letrada apoderada" en el texto |
+| `domicilioEstudio` | `string` | requerido — domicilio físico constituido a todo evento |
+
 ### Datos personales (actor)
 
 | Campo | Tipo | Validación |
@@ -18,8 +31,10 @@ Los campos que carga el abogado en el formulario. Agrupados por sección del for
 | `dni` | `string` | requerido, formato `\d{7,8}` |
 | `cuil` | `string` | requerido, formato `\d{2}-\d{7,8}-\d{1}` |
 | `genero` | `'masculino' \| 'femenino'` | requerido — determina Sr./Sra., "el actor"/"la actora" en el texto |
-| `domicilio` | `string` | requerido |
+| `domicilio` | `string` | requerido — domicilio real del actor |
 | `fechaNacimiento` | `string` (ISO date) | requerido, fecha pasada válida |
+| `nacionalidadActor` | `string` | requerido, texto libre (ej. "argentino"/"argentina") |
+| `estadoCivilActor` | `'soltero' \| 'casado' \| 'divorciado' \| 'viudo'` | requerido — se guarda en masculino, la concordancia de género se aplica al generar el texto |
 
 ### Datos del beneficio (PRPA)
 
